@@ -1,0 +1,70 @@
+# Fabrique les installateurs Windows, macOS et Linux et les joint à une « Release » GitHub.
+# Déclenchement : pousser une étiquette de version, par exemple
+#   git tag v0.1.0 && git push origin v0.1.0
+# (ou lancer le workflow à la main depuis l'onglet « Actions »).
+name: Publier une version
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest      # Mac Apple Silicon (M1, M2…)
+            args: --target aarch64-apple-darwin
+          - platform: macos-latest      # Mac Intel
+            args: --target x86_64-apple-darwin
+          - platform: ubuntu-22.04      # Linux (.deb, .rpm, .AppImage)
+            args: ''
+          - platform: windows-latest    # Windows (.exe et .msi)
+            args: ''
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bibliothèques Linux
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - run: npm ci
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
+          releaseName: 'Pupitre v__VERSION__'
+          releaseBody: |
+            Téléchargez le fichier qui correspond à votre ordinateur :
+            - **Windows** : le fichier `_x64-setup.exe`
+            - **Mac Apple Silicon (M1, M2…)** : le fichier `_aarch64.dmg`
+            - **Mac Intel** : le fichier `_x64.dmg`
+            - **Linux** : `.AppImage` (toutes distributions), `.deb` (Ubuntu, Debian) ou `.rpm` (Fedora)
+
+            Voir le README pour l'installation et les avertissements de sécurité au premier lancement.
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}

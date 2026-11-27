@@ -1,0 +1,14 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/schemas/
+*.log
+.DS_Store
+Thumbs.db
+# fichiers LaTeX temporaires
+exemples/*.aux
+exemples/*.log
+exemples/*.nav
+exemples/*.out
+exemples/*.snm
+exemples/*.toc

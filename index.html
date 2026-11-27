@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pupitre</title>
+<link rel="icon" href="./favicon.png">
+</head>
+<body>
+
+<div id="welcome">
+  <div id="drop" tabindex="0">
+    <h1>Pupitre</h1>
+    <p>Présente un PDF Beamer (ou exporté de PowerPoint) comme un diaporama, avec tes notes sur ton écran.</p>
+    <p class="big">Glisse ton PDF ici, ou clique pour l'ouvrir</p>
+    <ul>
+      <li>Notes <b>sur la même page</b> (à droite, à gauche, en haut ou en bas) : la page est coupée en deux, le public ne voit que la diapo.</li>
+      <li>Notes <b>sur la page suivante</b> : les pages de notes sont retirées de la projection et affichées à côté de la diapo.</li>
+      <li>Le mode est détecté automatiquement ; tu peux le changer à tout moment.</li>
+    </ul>
+    <p id="loadErr"></p>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <span id="fname"></span>
+    <label>Notes&nbsp;:
+      <select id="mode">
+        <option value="none">Pas de notes</option>
+        <option value="right">Notes sur la moitié droite</option>
+        <option value="left">Notes sur la moitié gauche</option>
+        <option value="bottom">Notes sur la moitié basse</option>
+        <option value="top">Notes sur la moitié haute</option>
+        <option value="next">Notes sur la page suivante</option>
+      </select>
+    </label>
+    <button id="btnSort" hidden title="Indiquer quelles pages sont des diapos et lesquelles sont des notes">Trier diapos / notes</button>
+    <button id="btnOverview" title="Vue d'ensemble (G)">Vue d'ensemble</button>
+    <button id="btnBlank" title="Écran noir (B)">Écran noir</button>
+    <button id="btnPublic" class="primary" title="Ouvre la fenêtre à mettre sur le projecteur">Ouvrir l'écran public</button>
+    <button id="btnFS" title="Plein écran (F)">Plein écran</button>
+    <button id="btnOpen">Autre PDF</button>
+    <button id="btnHelp" title="Aide et raccourcis (H)">?</button>
+  </header>
+  <main>
+    <section>
+      <div class="label"><span>Diapo en cours</span></div>
+      <div class="stage" id="curStage">
+        <canvas id="cur"></canvas>
+        <div id="blankBadge" class="overlayMsg" hidden>Écran public masqué</div>
+      </div>
+    </section>
+    <aside>
+      <div class="label"><span>Suivante</span></div>
+      <div class="stage" id="nextStage">
+        <canvas id="next"></canvas>
+        <div id="endMsg" hidden>Fin de la présentation</div>
+      </div>
+      <div class="label"><span>Notes</span><span><button id="zOut" title="Réduire les notes">A−</button> <button id="zIn" title="Agrandir les notes">A+</button></span></div>
+      <div id="notesBox"><div id="noNotes" hidden>Pas de notes dans le PDF pour cette diapo</div></div>
+      <textarea id="myNotes" placeholder="Tes notes perso pour cette diapo (mémorisées automatiquement)"></textarea>
+    </aside>
+  </main>
+  <footer>
+    <span id="counter">–</span>
+    <span id="timer" title="Temps écoulé">00:00:00</span>
+    <button id="tPause" title="Pause / reprise du chrono">⏯</button>
+    <button id="tReset" title="Remettre le chrono à zéro (T)">↺</button>
+    <span id="clock" title="Heure"></span>
+    <span id="status"></span>
+  </footer>
+</div>
+
+<div id="overview" class="modal" hidden>
+  <div class="modalHead"><h2>Vue d'ensemble — clique sur une diapo pour y aller</h2><button data-close>Fermer (Échap)</button></div>
+  <div class="grid" id="ovGrid"></div>
+</div>
+
+<div id="sorter" class="modal" hidden>
+  <div class="modalHead">
+    <h2>Trier les pages : clique sur une page pour basculer Diapo ⇄ Note</h2>
+    <button id="sAuto">Détection auto</button>
+    <button id="sAlt">Alterner (diapo, note, diapo…)</button>
+    <button id="sAll">Tout en diapos</button>
+    <button data-close class="primary">Terminé</button>
+  </div>
+  <div class="grid" id="sGrid"></div>
+</div>
+
+<div id="help" class="modal" hidden>
+  <div class="modalHead"><h2>Aide</h2><button data-close>Fermer (Échap)</button></div>
+  <div class="helpBody">
+    <h3>Démarrer une présentation</h3>
+    <ol>
+      <li>Branche le projecteur et mets l'affichage en mode <b>Étendre</b> (Windows : <kbd>Win</kbd>+<kbd>P</kbd> → Étendre ; Mac : Réglages → Moniteurs, sans recopie vidéo).</li>
+      <li>Clique sur <b>Ouvrir l'écran public</b> (ou <kbd>F5</kbd>). Dans l'application de bureau, il s'ouvre directement en plein écran sur le projecteur. Dans un navigateur, glisse la fenêtre sur le projecteur si elle n'y va pas toute seule.</li>
+      <li>Si l'écran public n'est pas en plein écran : double-clique dedans ou appuie sur <kbd>F</kbd>.</li>
+      <li>Reviens sur cette fenêtre (tes notes) et mets-la en plein écran avec <kbd>F</kbd>. Les touches marchent dans les deux fenêtres.</li>
+    </ol>
+    <h3>Raccourcis (compatibles télécommandes)</h3>
+    <table>
+      <tr><td><kbd>→</kbd> <kbd>↓</kbd> <kbd>Espace</kbd> <kbd>Page suiv.</kbd> <kbd>N</kbd></td><td>Diapo suivante</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>↑</kbd> <kbd>Page préc.</kbd> <kbd>Retour arrière</kbd> <kbd>P</kbd></td><td>Diapo précédente</td></tr>
+      <tr><td><kbd>Début</kbd> / <kbd>Fin</kbd></td><td>Première / dernière diapo</td></tr>
+      <tr><td>numéro puis <kbd>Entrée</kbd></td><td>Aller à la diapo n°</td></tr>
+      <tr><td><kbd>B</kbd> ou <kbd>.</kbd> / <kbd>W</kbd> ou <kbd>,</kbd></td><td>Écran public noir / blanc (même touche pour revenir)</td></tr>
+      <tr><td><kbd>G</kbd></td><td>Vue d'ensemble</td></tr>
+      <tr><td><kbd>F</kbd></td><td>Plein écran de la fenêtre active</td></tr>
+      <tr><td><kbd>F5</kbd></td><td>Ouvrir l'écran public</td></tr>
+      <tr><td><kbd>T</kbd></td><td>Remettre le chrono à zéro</td></tr>
+      <tr><td><kbd>H</kbd></td><td>Cette aide</td></tr>
+    </table>
+    <h3>Préparer le PDF avec Beamer</h3>
+    <p>Le plus fiable : notes sur la même page, à droite de la diapo.</p>
+<pre>\documentclass{beamer}
+\usepackage{pgfpages}
+\setbeameroption{show notes on second screen=right}
+...
+\begin{frame}{Titre}
+  Contenu de la diapo
+  \note{Ce que je dois dire ici}
+\end{frame}</pre>
+    <p>Avec <code>\setbeameroption{show notes}</code>, les notes sont sur la page suivante : choisis « Notes sur la page suivante ». Les pages de notes Beamer sont reconnues automatiquement ; pour un PDF fait autrement (PowerPoint, Word…), le programme suppose « une diapo, une note » et tu peux corriger avec <b>Trier diapos / notes</b>.</p>
+    <h3>Bon à savoir</h3>
+    <ul>
+      <li>Tout fonctionne hors ligne : le PDF n'est jamais envoyé sur Internet.</li>
+      <li>Le mode de notes, le tri des pages et tes notes perso sont mémorisés pour chaque PDF.</li>
+      <li>Version navigateur : Chrome ou Edge conseillés (placement automatique sur le 2ᵉ écran).</li>
+    </ul>
+  </div>
+</div>
+
+<script type="module" src="/src/presenter.js"></script>
+</body>
+</html>

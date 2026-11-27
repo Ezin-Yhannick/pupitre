@@ -1,0 +1,8 @@
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+body { display: flex; align-items: center; justify-content: center; font: 15px system-ui, sans-serif; }
+canvas { display: block; }
+#hint { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #000c; color: #fff;
+  padding: 8px 14px; border-radius: 8px; transition: opacity .6s; pointer-events: none; }
+#wait { position: fixed; color: #777; }
+body.hidecur { cursor: none; }
+[hidden] { display: none !important; }
